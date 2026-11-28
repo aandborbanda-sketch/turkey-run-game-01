@@ -34,6 +34,16 @@ under `game/` and works offline.
   close the gap shown in the FARMER meter. Run clean and he falls back;
   lose all three feathers and you are caught. The course speeds up the
   longer you survive, and the best score is kept in localStorage.
+- **v2 polish:** clean clears and corn build a COMBO counter (a stumble
+  resets it); difficulty climbs in six labelled levels with a SPEED UP
+  banner, and the sky turns from morning blue to sunset gold as the
+  level rises. Feather bursts, corn sparkles and kicked-up dust are
+  drawn as particles, a red flash marks each lost feather, and the
+  game-over screen is a full result card — score, NEW BEST badge,
+  distance, corn, best combo, level reached, and a title earned by
+  score (from SOUP MATERIAL to LEGENDARY ESCAPEE). The turkey now
+  wears its breakout bandana; the farmer has overalls and one very
+  determined eyebrow.
 
 ## What's inside
 

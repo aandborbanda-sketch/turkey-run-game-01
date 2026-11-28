@@ -21,11 +21,14 @@ function drawTurkey(ctx, x, groundY, opts) {
   ctx.save();
   ctx.translate(x, 0);
   if (caught) { ctx.translate(46, groundY - 30); ctx.rotate(-0.5); ctx.translate(-46, -(groundY - 30)); }
-  // tail fan
+  // tail fan, each feather tipped with a darker band
   const tail = [[-6, -46, P.tailA, -0.9], [2, -58, P.tailB, -0.45], [10, -62, P.tailC, 0], [16, -54, P.tailB, 0.45]];
   for (const [tx, ty, colour, tilt] of tail) {
     ctx.save(); ctx.translate(10, bodyY + 30); ctx.rotate(tilt + Math.sin(phase * 2 + tx) * 0.05);
-    ctx.fillStyle = colour; ctx.beginPath(); ctx.ellipse(tx - 4, ty + 34, 11, 30, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    ctx.fillStyle = colour; ctx.beginPath(); ctx.ellipse(tx - 4, ty + 34, 11, 30, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(43,28,16,0.55)'; ctx.beginPath(); ctx.ellipse(tx - 4, ty + 12, 11, 7, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff7e0'; ctx.beginPath(); ctx.ellipse(tx - 4, ty + 7, 11, 3.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
   }
   // legs
   ctx.strokeStyle = P.beak; ctx.lineWidth = 5; ctx.lineCap = 'round';
@@ -45,6 +48,18 @@ function drawTurkey(ctx, x, groundY, opts) {
   ctx.beginPath(); ctx.moveTo(88, bodyY + 22); ctx.quadraticCurveTo(102, bodyY + 2, 108, bodyY - (ducking ? 2 : 12)); ctx.stroke();
   ctx.fillStyle = P.head; ctx.beginPath(); ctx.arc(110, bodyY - (ducking ? 6 : 16), 15, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = P.ink; ctx.beginPath(); ctx.arc(115, bodyY - (ducking ? 10 : 20), 3.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(116.2, bodyY - (ducking ? 11.2 : 21.2), 1.3, 0, Math.PI * 2); ctx.fill();
+  // the breakout bandana: a red knot at the neck and a tail that streams
+  // behind in the wind of the run (our hero has a look, and it is this)
+  const hy = bodyY - (ducking ? 6 : 16);
+  ctx.strokeStyle = '#d93b30'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(99, hy + 12); ctx.quadraticCurveTo(88, hy + 16, 84, hy + 10); ctx.stroke();
+  ctx.fillStyle = '#d93b30';
+  ctx.beginPath();
+  const wave = Math.sin(phase * 7) * 5;
+  ctx.moveTo(86, hy + 8); ctx.quadraticCurveTo(66, hy + 4 + wave, 52, hy + 12 + wave);
+  ctx.quadraticCurveTo(68, hy + 16, 84, hy + 16); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#b02a20'; ctx.beginPath(); ctx.arc(101, hy + 11, 5.5, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = P.beak; ctx.beginPath();
   const by = bodyY - (ducking ? 6 : 16);
   ctx.moveTo(122, by - 3); ctx.lineTo(140, by + 2); ctx.lineTo(122, by + 6); ctx.closePath(); ctx.fill();
@@ -58,7 +73,14 @@ function drawFarmer(ctx, x, groundY, phase, reaching) {
   const stride = Math.sin(phase * 7) * 17;
   ctx.beginPath(); ctx.moveTo(16, -52); ctx.lineTo(16 + stride, -2); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(30, -52); ctx.lineTo(30 - stride, -2); ctx.stroke();
+  // boots on the stride feet
+  ctx.fillStyle = '#3a2a1a';
+  ctx.fillRect(16 + stride - 8, -8, 17, 8); ctx.fillRect(30 - stride - 8, -8, 17, 8);
   ctx.fillStyle = P.farmerShirt; roundRect(ctx, 0, -104, 46, 56, 9); ctx.fill();
+  // overalls: bib, straps and a pocket over the shirt
+  ctx.fillStyle = '#33507e'; ctx.fillRect(8, -78, 30, 30);
+  ctx.fillRect(10, -104, 7, 28); ctx.fillRect(29, -104, 7, 28);
+  ctx.fillStyle = '#ffd94d'; ctx.fillRect(18, -66, 10, 8);
   ctx.strokeStyle = P.farmerSkin; ctx.lineWidth = 8;
   ctx.beginPath(); ctx.moveTo(42, -96); ctx.lineTo(reaching ? 86 : 58, -78 + Math.sin(phase * 7) * 5); ctx.stroke();
   ctx.beginPath(); ctx.moveTo(4, -96); ctx.lineTo(-12, -72); ctx.stroke();
@@ -70,6 +92,9 @@ function drawFarmer(ctx, x, groundY, phase, reaching) {
   ctx.fillStyle = P.farmerHat; ctx.beginPath(); ctx.ellipse(23, -128, 24, 7, 0, 0, Math.PI * 2); ctx.fill();
   roundRect(ctx, 10, -142, 26, 12, 4); ctx.fill();
   ctx.fillStyle = P.ink; ctx.beginPath(); ctx.arc(29, -119, 2.6, 0, Math.PI * 2); ctx.fill();
+  // one very determined eyebrow, angled at the turkey
+  ctx.strokeStyle = '#5a4028'; ctx.lineWidth = 3.4; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(22, -127); ctx.lineTo(33, -124); ctx.stroke();
   ctx.restore();
 }
 
@@ -115,13 +140,27 @@ function drawCorn(ctx, cob, time) {
   ctx.restore();
 }
 
+/** Blend two #rrggbb colours, t in [0,1]. */
+function mix(a, b, t) {
+  const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
+  const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
+  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i] - v) * t)).join(',')})`;
+}
+
 function drawBackground(ctx, state, screen) {
+  // The sky warms toward sunset as the difficulty tier rises: morning
+  // blue at level 1, full golden dusk at level 6.
+  const dusk = Math.min(1, ((state.level || 1) - 1) / 5);
   const g = ctx.createLinearGradient(0, 0, 0, FIELD.height);
-  g.addColorStop(0, P.skyTop); g.addColorStop(0.62, P.skyBottom); g.addColorStop(0.621, P.field);
+  g.addColorStop(0, mix(P.skyTop, '#5a6fb0', dusk));
+  g.addColorStop(0.45, mix('#a8d8ea', '#e88a5a', dusk));
+  g.addColorStop(0.62, mix(P.skyBottom, '#ffc46b', dusk));
+  g.addColorStop(0.621, P.field);
   g.addColorStop(1, P.fieldDark);
   ctx.fillStyle = g; ctx.fillRect(0, 0, FIELD.width, FIELD.height);
-  // sun + clouds
-  ctx.fillStyle = P.sun; ctx.beginPath(); ctx.arc(1120, 96, 46, 0, Math.PI * 2); ctx.fill();
+  // sun + clouds (the sun sinks and swells as dusk deepens)
+  ctx.fillStyle = mix(P.sun, '#ff9a3c', dusk);
+  ctx.beginPath(); ctx.arc(1120, 96 + dusk * 90, 46 + dusk * 14, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   const cloudOff = -(state.scroll * 0.08) % 460;
   for (let i = 0; i < 4; i += 1) {
@@ -137,6 +176,24 @@ function drawBackground(ctx, state, screen) {
   ctx.fillStyle = P.barnRoof; ctx.beginPath(); ctx.moveTo(barnX - 12, FIELD.groundY - 196); ctx.lineTo(barnX + 75, FIELD.groundY - 252); ctx.lineTo(barnX + 162, FIELD.groundY - 196); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#fff2d8'; ctx.fillRect(barnX + 52, FIELD.groundY - 142, 46, 74);
   ctx.strokeStyle = P.barnRoof; ctx.lineWidth = 5; ctx.strokeRect(barnX + 52, FIELD.groundY - 142, 46, 74);
+  ctx.beginPath(); ctx.moveTo(barnX + 52, FIELD.groundY - 142); ctx.lineTo(barnX + 98, FIELD.groundY - 68); ctx.moveTo(barnX + 98, FIELD.groundY - 142); ctx.lineTo(barnX + 52, FIELD.groundY - 68); ctx.stroke();
+  ctx.fillStyle = '#ffd94d'; ctx.fillRect(barnX + 63, FIELD.groundY - 182, 24, 24); // lit loft window
+  // a windmill turning slowly, further away (slower parallax, smaller)
+  const millX = 300 - (state.scroll * 0.18) % 1700;
+  ctx.strokeStyle = '#6b4a3a'; ctx.lineWidth = 7;
+  ctx.beginPath(); ctx.moveTo(millX, FIELD.groundY - 60); ctx.lineTo(millX + 16, FIELD.groundY - 208); ctx.lineTo(millX + 32, FIELD.groundY - 60); ctx.stroke();
+  ctx.save(); ctx.translate(millX + 16, FIELD.groundY - 208); ctx.rotate(state.time * 0.7);
+  ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 5;
+  for (let i = 0; i < 4; i += 1) { ctx.rotate(Math.PI / 2); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -44); ctx.stroke(); ctx.fillStyle = 'rgba(232,220,192,0.9)'; ctx.fillRect(-9, -44, 18, 26); }
+  ctx.restore();
+  // a tree line between the hills and the field (mid parallax)
+  const treeOff = -(state.scroll * 0.45) % 260;
+  for (let x = treeOff - 260; x < FIELD.width + 260; x += 260) {
+    const tx = x + 120, th = 74 + ((x * 7) % 23);
+    ctx.fillStyle = '#7a5a34'; ctx.fillRect(tx - 5, FIELD.groundY - th + 26, 10, th - 26);
+    ctx.fillStyle = '#4c7a34';
+    ctx.beginPath(); ctx.arc(tx, FIELD.groundY - th, 34, 0, Math.PI * 2); ctx.arc(tx - 24, FIELD.groundY - th + 16, 24, 0, Math.PI * 2); ctx.arc(tx + 24, FIELD.groundY - th + 16, 24, 0, Math.PI * 2); ctx.fill();
+  }
   // near field rows
   ctx.strokeStyle = 'rgba(120,78,28,0.35)'; ctx.lineWidth = 5;
   const rowOff = -(state.scroll) % 92;
@@ -161,9 +218,35 @@ function text(ctx, str, x, y, size, colour, align = 'center', weight = 700) {
   ctx.textAlign = align; ctx.textBaseline = 'middle'; ctx.fillText(str, x, y);
 }
 
+/** The title a run earns on the result screen, by score. */
+export function rankTitle(score) {
+  if (score >= 1500) return 'LEGENDARY ESCAPEE';
+  if (score >= 1000) return 'BARN BREAKOUT ARTIST';
+  if (score >= 600) return 'SLIPPERY TURKEY';
+  if (score >= 300) return 'PLUCKY RUNNER';
+  if (score >= 120) return 'WARM-UP WING';
+  return 'SOUP MATERIAL';
+}
+
+function drawParticles(ctx, state) {
+  for (const p of state.particles || []) {
+    const fade = 1 - p.age / p.life;
+    ctx.save(); ctx.globalAlpha = Math.max(0, fade); ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+    if (p.kind === 'feather') {
+      ctx.fillStyle = '#e8873a'; ctx.beginPath(); ctx.ellipse(0, 0, p.size * 0.55, p.size, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff7e0'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(0, p.size); ctx.lineTo(0, -p.size); ctx.stroke();
+    } else if (p.kind === 'spark') {
+      ctx.fillStyle = '#ffe873'; ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(190,150,95,0.8)'; ctx.beginPath(); ctx.arc(0, 0, p.size, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+}
+
 export function createRenderer(canvas) {
   const ctx = canvas.getContext('2d');
-  function draw(state, screen, best) {
+  function draw(state, screen, best, newBest = false) {
     ctx.save();
     const scale = Math.min(canvas.width / FIELD.width, canvas.height / FIELD.height);
     ctx.translate((canvas.width - FIELD.width * scale) / 2, (canvas.height - FIELD.height * scale) / 2);
@@ -189,6 +272,16 @@ export function createRenderer(canvas) {
       ctx.globalAlpha = 1;
     }
 
+    drawParticles(ctx, state);
+
+    // a red edge flash the moment a feather is lost
+    if (state.hitFlash > 0 && screen === SCREEN_PLAY) {
+      const a = Math.min(0.4, state.hitFlash * 0.9);
+      const vg = ctx.createRadialGradient(640, 360, 300, 640, 360, 760);
+      vg.addColorStop(0, 'rgba(200,40,30,0)'); vg.addColorStop(1, `rgba(200,40,30,${a})`);
+      ctx.fillStyle = vg; ctx.fillRect(0, 0, FIELD.width, FIELD.height);
+    }
+
     // HUD
     if (screen === SCREEN_PLAY || screen === SCREEN_PAUSED || screen === SCREEN_OVER) {
       ctx.fillStyle = 'rgba(43,28,16,0.55)'; roundRect(ctx, 18, 16, 372, 62, 14); ctx.fill();
@@ -212,7 +305,23 @@ export function createRenderer(canvas) {
       roundRect(ctx, 928, 68, Math.max(10, 310 * frac), 14, 7); ctx.fill();
       text(ctx, 'FARMER', 1083, 104, 15, P.ink, 'center', 800);
       text(ctx, `BEST ${Math.max(best, Math.floor(state.score))}`, FIELD.width - 36, 128, 20, P.ink, 'right', 800);
-      text(ctx, `${Math.floor(state.distancePx * 0.055)} m  ·  SPEED x${(state.speed / RUN.startSpeed).toFixed(1)}`, 36, 100, 19, P.ink, 'left', 700);
+      text(ctx, `${Math.floor(state.distancePx * 0.055)} m  ·  SPEED x${(state.speed / RUN.startSpeed).toFixed(1)}  ·  Lv ${state.level || 1}`, 36, 100, 19, P.ink, 'left', 700);
+      if ((state.combo || 0) >= 3) {
+        const pop = 1 + Math.min(0.35, state.combo * 0.03);
+        ctx.save(); ctx.translate(640, 52); ctx.scale(pop, pop);
+        ctx.fillStyle = 'rgba(43,28,16,0.55)'; roundRect(ctx, -104, -24, 208, 48, 14); ctx.fill();
+        text(ctx, `COMBO ×${state.combo}`, 0, 2, 27, '#ffd94d', 'center', 900);
+        ctx.restore();
+      }
+    }
+
+    // difficulty banner, shown for a moment when the tier rises
+    if (screen === SCREEN_PLAY && state.levelFlash > 0) {
+      const a = Math.min(1, state.levelFlash / 0.35);
+      ctx.save(); ctx.globalAlpha = a;
+      ctx.fillStyle = 'rgba(179,58,46,0.88)'; roundRect(ctx, FIELD.width / 2 - 190, 150, 380, 58, 16); ctx.fill();
+      text(ctx, `⚠ SPEED UP — LEVEL ${state.level} ⚠`, FIELD.width / 2, 180, 27, '#fff7e0', 'center', 900);
+      ctx.restore();
     }
 
     if (screen === SCREEN_TITLE) {
@@ -234,12 +343,22 @@ export function createRenderer(canvas) {
       text(ctx, 'P or Esc to keep running', FIELD.width / 2, 382, 21, '#f3d9a4');
     }
     if (screen === SCREEN_OVER) {
-      panel(ctx, 640, 330);
-      text(ctx, 'CAUGHT!', FIELD.width / 2, 268, 64, '#ff7a6b', 'center', 900);
-      text(ctx, 'The farmer finally got his Thanksgiving turkey… almost.', FIELD.width / 2, 322, 21, P.paper);
-      text(ctx, `SCORE  ${Math.floor(state.score)}`, FIELD.width / 2, 372, 34, '#ffd94d', 'center', 900);
-      text(ctx, `${Math.floor(state.distancePx * 0.055)} m escaped  ·  🌽 ${state.corn} corn  ·  BEST ${Math.max(best, Math.floor(state.score))}`, FIELD.width / 2, 416, 22, P.paper);
-      text(ctx, 'PRESS SPACE OR TAP TO RUN AGAIN', FIELD.width / 2, 470, 25, '#8fd14f', 'center', 900);
+      const score = Math.floor(state.score);
+      panel(ctx, 680, 408);
+      text(ctx, 'CAUGHT!', FIELD.width / 2, 224, 62, '#ff7a6b', 'center', 900);
+      text(ctx, 'The farmer finally got his Thanksgiving turkey… almost.', FIELD.width / 2, 274, 20, P.paper);
+      text(ctx, `SCORE  ${score}`, FIELD.width / 2, 320, 38, '#ffd94d', 'center', 900);
+      if (newBest && score > 0) {
+        ctx.fillStyle = '#8fd14f'; roundRect(ctx, FIELD.width / 2 - 92, 344, 184, 34, 17); ctx.fill();
+        text(ctx, '★ NEW BEST! ★', FIELD.width / 2, 362, 21, '#2b1c10', 'center', 900);
+      }
+      text(ctx, `BEST ${Math.max(best, score)}`, FIELD.width / 2, 404, 22, P.paper, 'center', 800);
+      text(ctx, `${Math.floor(state.distancePx * 0.055)} m escaped  ·  🌽 ${state.corn} corn  ·  BEST COMBO ×${state.bestCombo || 0}  ·  LEVEL ${state.level || 1}`, FIELD.width / 2, 438, 21, '#f3d9a4');
+      ctx.strokeStyle = 'rgba(255,247,224,0.3)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.moveTo(FIELD.width / 2 - 240, 462); ctx.lineTo(FIELD.width / 2 + 240, 462); ctx.stroke();
+      text(ctx, 'TITLE EARNED', FIELD.width / 2, 486, 15, '#8b93a3', 'center', 800);
+      text(ctx, rankTitle(score), FIELD.width / 2, 516, 30, '#e8873a', 'center', 900);
+      text(ctx, 'PRESS SPACE OR TAP TO RUN AGAIN', FIELD.width / 2, 550, 23, '#8fd14f', 'center', 900);
     }
     ctx.restore();
   }

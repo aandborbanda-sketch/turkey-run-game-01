@@ -53,13 +53,16 @@ function saveBest() {
 const shot = params.get('shot');
 if (shot) {
   const staged = stageShot(shot, world);
+  const stagedScore = Math.floor(world.state.score);
+  const stagedNewBest = staged.screen === SCREEN_OVER && stagedScore > best;
   saveBest();
-  renderer.draw(world.state, staged.screen, best);
-  renderer.draw(world.state, staged.screen, best);
+  renderer.draw(world.state, staged.screen, best, stagedNewBest);
+  renderer.draw(world.state, staged.screen, best, stagedNewBest);
   window.__shotReady = true;
   if (status) status.textContent = `Turkey Run screenshot scene: ${staged.screen}, score ${Math.floor(world.state.score)}`;
 } else {
   let screen = SCREEN_TITLE;
+  let runWasNewBest = false;
   let accumulator = 0;
   let last = performance.now();
 
@@ -78,6 +81,7 @@ if (shot) {
       announce('The run started. Jump the fences, duck the branches, grab the corn.');
     } else if (screen === SCREEN_OVER && (actions & ACT_CONFIRM)) {
       world.reset((Math.random() * 1e9) | 0);
+      runWasNewBest = false;
       screen = SCREEN_PLAY;
       announce('A new run started.');
     } else if (screen === SCREEN_PLAY && (actions & ACT_PAUSE)) {
@@ -96,6 +100,7 @@ if (shot) {
         const events = world.step(STEP, stepActions, input);
         if (events & EVENT_HIT) announce(`Stumble! ${world.state.hearts} feathers left.`);
         if (events & EVENT_OVER) {
+          runWasNewBest = Math.floor(world.state.score) > best;
           saveBest();
           screen = SCREEN_OVER;
           announce(`Caught! Final score ${Math.floor(world.state.score)}. Press space to run again.`);
@@ -108,7 +113,7 @@ if (shot) {
       world.state.time += elapsed;
       world.state.turkey.runPhase += elapsed * 5;
     }
-    renderer.draw(world.state, screen, best);
+    renderer.draw(world.state, screen, best, screen === SCREEN_OVER && runWasNewBest);
   }
   requestAnimationFrame(frame);
 }

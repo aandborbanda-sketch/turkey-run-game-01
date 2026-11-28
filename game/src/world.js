@@ -30,6 +30,9 @@ const KINDS = [KIND_FENCE, KIND_HAY, KIND_FENCE, KIND_CRATE, KIND_MUD, KIND_BRAN
 
 export function createWorld(seed) {
   const random = createRandom(seed);
+  // Particles roll on their own stream, so the visual effects can never
+  // change the obstacle course a given seed lays out (v1 layouts intact).
+  const fxRandom = createRandom((seed ^ 0x5f3759df) >>> 0);
   const state = {
     time: 0,
     distancePx: 0,
@@ -47,9 +50,33 @@ export function createWorld(seed) {
     nextObstacleIn: 0,
     nextCornIn: 0,
     scroll: 0,
+    // v2 game feel (visual only — none of this touches collision or speed):
+    combo: 0,          // clean clears + corn since the last stumble
+    bestCombo: 0,
+    level: 1,          // difficulty tier, rises with speed
+    levelFlash: 0,     // seconds left to show the SPEED UP banner
+    hitFlash: 0,       // seconds left of the red edge flash after a hit
+    particles: [],     // dust, feathers and corn sparkles
+    dustTimer: 0,
   };
   state.nextObstacleIn = RUN.startSpeed * OBSTACLE.firstDelay;
   state.nextCornIn = 520;
+
+  /** Burst of visual particles: 'feather' (a hit), 'spark' (corn), 'dust' (feet). */
+  function burst(kind, x, y, count, spread) {
+    for (let i = 0; i < count; i += 1) {
+      state.particles.push({
+        kind, x, y,
+        vx: fxRandom.range(-spread, spread),
+        vy: fxRandom.range(-spread * 0.9, -20),
+        rot: fxRandom.range(0, Math.PI * 2),
+        life: fxRandom.range(0.45, 0.95),
+        age: 0,
+        size: kind === 'feather' ? fxRandom.range(6, 11) : fxRandom.range(2.5, 5),
+      });
+    }
+    if (state.particles.length > 240) state.particles.splice(0, state.particles.length - 240);
+  }
 
   function turkeyBox() {
     const t = state.turkey;
@@ -94,6 +121,28 @@ export function createWorld(seed) {
     state.score += effectiveSpeed * dt * SCORE.metersPerPixel * SCORE.perMeter;
     if (state.stumble > 0) state.stumble -= dt;
     if (state.invulnerable > 0) state.invulnerable -= dt;
+    if (state.levelFlash > 0) state.levelFlash -= dt;
+    if (state.hitFlash > 0) state.hitFlash -= dt;
+
+    // Difficulty tier from speed: purely a display label for the banner
+    // and HUD — the speed curve itself is unchanged from v1.
+    const tier = Math.min(6, 1 + Math.floor((state.speed - RUN.startSpeed) / 85));
+    if (tier > state.level) { state.level = tier; state.levelFlash = 1.4; }
+
+    // Particles drift, fall and fade; dust puffs kick up at the feet.
+    for (const p of state.particles) {
+      p.age += dt;
+      p.x += (p.vx - effectiveSpeed * 0.55) * dt;
+      p.y += p.vy * dt;
+      p.vy += (p.kind === 'spark' ? -60 : 320) * dt;
+      p.rot += dt * 3;
+    }
+    state.particles = state.particles.filter((p) => p.age < p.life);
+    state.dustTimer -= dt;
+    if (state.turkey.grounded && state.dustTimer <= 0) {
+      state.dustTimer = 0.09;
+      burst('dust', TURKEY.x + 26, FIELD.groundY - 2, 1, 40);
+    }
 
     // --- the turkey -------------------------------------------------
     const t = state.turkey;
@@ -149,11 +198,16 @@ export function createWorld(seed) {
         state.stumble = RUN.stumbleSeconds;
         state.invulnerable = RUN.invulnerableSeconds;
         state.farmerGap = Math.max(FARMER.minGap, state.farmerGap - FARMER.gainOnHit);
+        state.combo = 0;
+        state.hitFlash = 0.45;
+        burst('feather', TURKEY.x + 48, state.turkey.y - 40, 14, 190);
         events |= EVENT_HIT;
         if (state.hearts <= 0) { state.over = true; events |= EVENT_OVER; }
       } else if (!overlap && !ob.passed && ob.x + ob.w < box.x) {
         ob.passed = true;
         state.score += SCORE.nearMiss; // cleared it clean
+        state.combo += 1;
+        if (state.combo > state.bestCombo) state.bestCombo = state.combo;
         events |= EVENT_NEAR;
       }
     }
@@ -168,6 +222,9 @@ export function createWorld(seed) {
         cob.taken = true;
         state.corn += 1;
         state.score += CORN.points;
+        state.combo += 1;
+        if (state.combo > state.bestCombo) state.bestCombo = state.combo;
+        burst('spark', cx, cy, 7, 90);
         events |= EVENT_CORN;
       }
     }

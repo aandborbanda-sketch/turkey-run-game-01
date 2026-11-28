@@ -51,14 +51,17 @@ export function stageShot(name, world) {
     }
     return { screen: SCREEN_OVER, best: world.state.score };
   }
-  // 8.5 seconds in: up to speed, a few obstacles down, still running —
-  // the pilot's honest survival on seed 1 ends around 13 s, so this
-  // frame is safely mid-run rather than at the death freeze.
-  for (let i = 0; i < 8.5 / STEP; i += 1) {
+  // 12.35 seconds in (seed 3 in shots.json): difficulty level 2 began at
+  // ~11.3 s, so the SPEED UP banner is still on screen and the sky has
+  // started its turn toward sunset; a fence sits mid-field, a branch
+  // tree is entering at the right, corn is on screen, and the pilot is
+  // grounded mid-stride at combo 11 with 2 feathers. Verified in
+  // simulation before choosing this mark.
+  for (let i = 0; i < 12.35 / STEP; i += 1) {
     const a = pilotActions(world.state, world);
     currentDuck = a.duck;
     world.step(STEP, { jump: a.jump }, fakeInput);
-    if (world.state.time >= 8.5) break;
+    if (world.state.time >= 12.35) break;
   }
   return { screen: SCREEN_PLAY, best: world.state.score };
 }

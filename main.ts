@@ -12,8 +12,9 @@
 //   mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 // Play the game itself with:  node serve.ts   (then http://localhost:8080)
 // The three screenshots are staged by the game, not painted by hand:
-// open game/index.html?shot=start|play|end&seed=1 and it renders the
-// scene, then flags window.__shotReady for the camera.
+// open game/index.html?shot=start|play|end&seed=N and it renders the
+// scene, then flags window.__shotReady for the camera. (v2 stages the
+// play frame at difficulty level 2, mid-combo, banner on screen.)
 
 import { cpSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
